@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Motor Control Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f5f0;
+      --surface: #ffffff;
+      --border: #e8e8e2;
+      --border-strong: #d0d0c8;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b60;
+      --text-muted: #a0a095;
+      --accent: #1a1a18;
+      --green: #2d7a4f;
+      --green-bg: #edf7f1;
+      --green-border: #b8dfc9;
+      --red: #c0392b;
+      --red-bg: #fdf2f0;
+      --red-border: #f0c4be;
+      --orange: #c47d0e;
+      --orange-bg: #fef8ed;
+      --orange-border: #f5d89a;
+      --blue: #1a5fb4;
+      --blue-bg: #eef4fd;
+      --blue-border: #b6d0f5;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 20px 16px 60px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      max-width: 960px; margin: 0 auto 20px;
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .header-left h1 { font-size: clamp(16px, 4vw, 22px); font-weight: 600; letter-spacing: -0.3px; }
+    .header-left p  { font-size: 11px; color: var(--text-muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+    .header-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 6px 12px;
+      font-size: 11px; font-weight: 500;
+      color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;
+    }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: #ccc; transition: all 0.3s; }
+    .badge-dot.online { background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+
+    /* ── CONTAINER ── */
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* ── CONNECT BAR ── */
+    .connect-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+      margin-bottom: 12px; display: flex; align-items: center;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .connect-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+    .connect-input {
+      flex: 1; min-width: 130px; border: 1px solid var(--border); background: var(--bg);
+      border-radius: 8px; padding: 10px 12px; font-size: 14px;
+      font-family: 'DM Mono', monospace; color: var(--text-primary);
+      outline: none; transition: border-color 0.2s;
+    }
+    .connect-input:focus { border-color: var(--accent); }
+    .connect-btn {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; padding: 10px 18px; font-size: 14px;
+      font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      transition: opacity 0.2s; white-space: nowrap; min-height: 44px;
+    }
+    .connect-btn:active { opacity: 0.75; }
+
+    /* ── STAT GRID ── */
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px; margin-bottom: 10px;
+    }
+    @media (min-width: 600px) { .grid-stats { grid-template-columns: repeat(4, 1fr); } }
+
+    /* ── BOTTOM GRID ── */
+    .grid-bottom {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px; margin-bottom: 10px;
+    }
+    @media (min-width: 600px) { .grid-bottom { grid-template-columns: 1fr 1fr; } }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .card-full {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+      margin-bottom: 10px;
+    }
+    .card-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px;
+    }
+    .stat-value {
+      font-family: 'DM Mono', monospace;
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 500; color: var(--text-primary);
+      line-height: 1; letter-spacing: -1px;
+    }
+    .stat-unit { font-size: 11px; color: var(--text-muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+    .bar-bg { background: var(--bg); border-radius: 4px; height: 4px; margin-top: 12px; overflow: hidden; border: 1px solid var(--border); }
+    .bar { height: 100%; border-radius: 4px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+    .bar-green  { background: var(--green); }
+    .bar-orange { background: var(--orange); }
+    .bar-blue   { background: var(--blue); }
+    .bar-red    { background: var(--red); }
+
+    .card.current-card { border-color: var(--blue-border); background: var(--blue-bg); }
+    .card.current-card .stat-value { color: var(--blue); }
+    .card.current-card.warn   { border-color: var(--orange-border); background: var(--orange-bg); }
+    .card.current-card.warn   .stat-value { color: var(--orange); }
+    .card.current-card.danger { border-color: var(--red-border); background: var(--red-bg); }
+    .card.current-card.danger .stat-value { color: var(--red); }
+
+    .peak-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; color: var(--text-secondary);
+      margin-top: 8px; cursor: pointer; min-height: 32px;
+    }
+
+    /* ── STATUS ── */
+    .status-indicator {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .status-indicator.running   { background: var(--green-bg);  border-color: var(--green-border); }
+    .status-indicator.autoramp  { background: var(--orange-bg); border-color: var(--orange-border); }
+    .status-indicator.emergency { background: var(--red-bg);    border-color: var(--red-border); }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); flex-shrink: 0; transition: all 0.3s; }
+    .running   .status-dot  { background: var(--green);  box-shadow: 0 0 0 3px var(--green-bg); }
+    .autoramp  .status-dot  { background: var(--orange); box-shadow: 0 0 0 3px var(--orange-bg); }
+    .emergency .status-dot  { background: var(--red);    box-shadow: 0 0 0 3px var(--red-bg); }
+    .status-text { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+    .running   .status-text  { color: var(--green); }
+    .autoramp  .status-text  { color: var(--orange); }
+    .emergency .status-text  { color: var(--red); }
+
+    /* ── SLIDER ── */
+    .throttle-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+    .throttle-big { font-family: 'DM Mono', monospace; font-size: clamp(32px, 8vw, 44px); font-weight: 500; line-height: 1; letter-spacing: -1px; }
+    .throttle-sub { font-size: 12px; color: var(--text-muted); }
+
+    input[type=range] {
+      width: 100%; -webkit-appearance: none; height: 6px;
+      border-radius: 4px; background: var(--bg); outline: none;
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 28px; height: 28px;
+      border-radius: 50%; background: var(--accent);
+      cursor: pointer; border: 3px solid #fff;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); cursor: pointer;
+      border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+    }
+    .range-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+    /* ── BUTTONS ── */
+    .btn-group { display: flex; gap: 10px; margin-bottom: 10px; }
+    .btn {
+      flex: 1; padding: 14px 12px; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      letter-spacing: 0.3px; border: 1px solid transparent;
+      transition: all 0.15s; min-height: 48px; text-align: center;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-start { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .btn-stop  { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border); }
+    .btn-auto {
+      width: 100%; padding: 14px 12px; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      background: var(--orange-bg); color: var(--orange);
+      border: 1px solid var(--orange-border); transition: all 0.15s;
+      min-height: 48px;
+    }
+    .btn-auto:active { transform: scale(0.97); }
+    .btn-emergency {
+      width: 100%; padding: 20px; border-radius: 10px; font-size: 16px;
+      font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      background: var(--red); color: #fff; border: none;
+      min-height: 64px; transition: opacity 0.2s;
+    }
+    .btn-emergency:active { opacity: 0.8; transform: scale(0.99); }
+
+    .ip-display {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; display: inline-block; margin-top: 10px;
+    }
+
+    /* ── SAFE ZONE for phones (home bar) ── */
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+      body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <h1>Motor Dashboard</h1>
+      <p>ESP32 · SimonK 30A · GPIO 25</p>
+    </div>
+    <div class="header-badge">
+      <div class="badge-dot" id="badgeDot"></div>
+      <span id="badgeText">Disconnected</span>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Connect -->
+    <div class="connect-card">
+      <span class="connect-label">ESP32 IP</span>
+      <input class="connect-input" type="text" id="espIP" placeholder="192.168.1.45" inputmode="decimal" />
+      <button class="connect-btn" onclick="testConnection()">Connect</button>
+    </div>
+
+    <!-- 4 Stat Cards -->
+    <div class="grid-stats">
+
+      <div class="card">
+        <div class="card-label">Live RPM</div>
+        <div class="stat-value" id="rpmVal">0</div>
+        <div class="stat-unit">rev / min</div>
+        <div class="bar-bg"><div class="bar bar-green" id="rpmBar"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Throttle</div>
+        <div class="stat-value" id="throttleVal">0<span style="font-size:16px;color:var(--text-muted)">%</span></div>
+        <div class="stat-unit">current output</div>
+        <div class="bar-bg"><div class="bar bar-orange" id="throttleBar"></div></div>
+      </div>
+
+      <div class="card current-card" id="currentCard">
+        <div class="card-label">Current</div>
+        <div class="stat-value" id="currentVal">0.00<span style="font-size:14px"> A</span></div>
+        <div class="stat-unit">amperes live</div>
+        <div class="bar-bg"><div class="bar bar-blue" id="currentBar"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Peak Current</div>
+        <div class="stat-value" id="peakVal">0.00<span style="font-size:14px;color:var(--text-muted)"> A</span></div>
+        <div class="stat-unit">session max</div>
+        <div class="bar-bg"><div class="bar bar-red" id="peakBar"></div></div>
+        <div class="peak-badge" onclick="resetPeak()">↺ Reset</div>
+      </div>
+
+    </div>
+
+    <!-- Throttle Slider -->
+    <div class="card-full">
+      <div class="card-label">Manual Throttle</div>
+      <div class="throttle-header">
+        <div class="throttle-big">
+          <span id="sliderPct">0</span><span style="font-size:20px;color:var(--text-muted)">%</span>
+        </div>
+        <span class="throttle-sub">Drag to set</span>
+      </div>
+      <input type="range" min="0" max="100" value="0" id="slider" oninput="updateSlider(this.value)">
+      <div class="range-ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+    </div>
+
+    <!-- Controls + Emergency -->
+    <div class="grid-bottom">
+
+      <div class="card">
+        <div class="card-label">Motor Control</div>
+        <div class="status-indicator" id="statusIndicator">
+          <div class="status-dot"></div>
+          <div class="status-text" id="statusText">Stopped</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-start" onclick="motorStart()">▶ Start</button>
+          <button class="btn btn-stop"  onclick="motorStop()">⏹ Stop</button>
+        </div>
+        <button class="btn-auto" onclick="startAutoRamp()">↺ Auto Ramp &nbsp;0% → 100% → 0%</button>
+        <div class="ip-display" id="ipDisplay">—</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Emergency Safety</div>
+        <button class="btn-emergency" onclick="emergencyStop()">⬛ &nbsp;Emergency Stop</button>
+        <div style="margin-top:14px;font-size:12px;color:var(--text-muted);line-height:1.9;">
+          <strong style="color:var(--text-secondary);">⚠ Current warnings</strong><br>
+          Above <strong style="color:var(--orange);">15A</strong> → orange warning<br>
+          Above <strong style="color:var(--red);">25A</strong> → red danger alert
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  const MAX_CURRENT = 30;
+
+  window.onload = () => {
+    const saved = localStorage.getItem('esp32_ip');
+    if (saved) document.getElementById('espIP').value = saved;
+  };
+
+  function getIP() { return document.getElementById('espIP').value.trim(); }
+
+  function api(endpoint) {
+    const ip = getIP();
+    if (!ip) { alert('Please enter the ESP32 IP address first.'); return Promise.reject(); }
+    return fetch(`http://${ip}${endpoint}`);
+  }
+
+  function testConnection() {
+    const ip = getIP();
+    if (!ip) { alert('Enter ESP32 IP first.'); return; }
+    localStorage.setItem('esp32_ip', ip);
+    document.getElementById('ipDisplay').textContent = ip;
+    api('/status')
+      .then(r => r.json())
+      .then(() => { setOnline(true); alert('Connected to ESP32!'); })
+      .catch(() => { setOnline(false); alert('Cannot reach ESP32.\nCheck IP and WiFi.'); });
+  }
+
+  function setOnline(on) {
+    document.getElementById('badgeDot').className = 'badge-dot' + (on ? ' online' : '');
+    document.getElementById('badgeText').textContent = on ? 'Connected' : 'Disconnected';
+  }
+
+  function updateSlider(val) {
+    document.getElementById('sliderPct').textContent = val;
+    api('/throttle?pct=' + val).catch(() => {});
+  }
+
+  function motorStart()    { api('/start').then(()    => setStatus('running')).catch(()=>{}); }
+  function motorStop()     { api('/stop').then(()     => { setStatus('stopped'); resetSlider(); }).catch(()=>{}); }
+  function startAutoRamp() { api('/autoramp').then(() => setStatus('autoramp')).catch(()=>{}); }
+  function emergencyStop() { api('/emergency').then(()=> { setStatus('emergency'); resetSlider(); }).catch(()=>{}); }
+  function resetPeak()     { api('/resetpeak').catch(()=>{}); }
+
+  function resetSlider() {
+    document.getElementById('slider').value = 0;
+    document.getElementById('sliderPct').textContent = '0';
+  }
+
+  function setStatus(state) {
+    const ind = document.getElementById('statusIndicator');
+    const txt = document.getElementById('statusText');
+    ind.className = 'status-indicator';
+    const map = {
+      running:   ['running',   'Running'],
+      autoramp:  ['autoramp',  'Auto Ramp Active'],
+      stopped:   ['',          'Stopped'],
+      emergency: ['emergency', 'Emergency Stop']
+    };
+    const [cls, label] = map[state] || ['', state];
+    if (cls) ind.classList.add(cls);
+    txt.textContent = label;
+  }
+
+  function updateCurrentCard(amps) {
+    const card = document.getElementById('currentCard');
+    card.className = 'card current-card';
+    if (amps > 25)      card.classList.add('danger');
+    else if (amps > 15) card.classList.add('warn');
+  }
+
+  setInterval(() => {
+    const ip = getIP();
+    if (!ip) return;
+    fetch(`http://${ip}/status`)
+      .then(r => r.json())
+      .then(d => {
+        setOnline(true);
+        document.getElementById('ipDisplay').textContent = ip;
+        document.getElementById('rpmVal').textContent = Math.round(d.rpm).toLocaleString();
+        document.getElementById('rpmBar').style.width = Math.min(d.throttle, 100) + '%';
+        document.getElementById('throttleVal').innerHTML = d.throttle + '<span style="font-size:16px;color:var(--text-muted)">%</span>';
+        document.getElementById('throttleBar').style.width = d.throttle + '%';
+
+        const amps = parseFloat(d.current);
+        document.getElementById('currentVal').innerHTML = amps.toFixed(2) + '<span style="font-size:14px"> A</span>';
+        document.getElementById('currentBar').style.width = Math.min((amps / MAX_CURRENT) * 100, 100) + '%';
+        updateCurrentCard(amps);
+
+        const peak = parseFloat(d.peakAmps);
+        document.getElementById('peakVal').innerHTML = peak.toFixed(2) + '<span style="font-size:14px;color:var(--text-muted)"> A</span>';
+        document.getElementById('peakBar').style.width = Math.min((peak / MAX_CURRENT) * 100, 100) + '%';
+
+        document.getElementById('slider').value = d.throttle;
+        document.getElementById('sliderPct').textContent = d.throttle;
+
+        if      (d.emergency) setStatus('emergency');
+        else if (d.autoramp)  setStatus('autoramp');
+        else if (d.running)   setStatus('running');
+        else                  setStatus('stopped');
+      })
+      .catch(() => setOnline(false));
+  }, 600);
+</script>
+</body>
+</html>
