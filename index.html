@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>ESC Control Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">ESC <span>Panel</span></div>
+      <p class="header-sub">ATmega328P · IR2101 · IRLZ44N · ESP32</p>
+    </div>
+    <div class="header-right">
+      <div class="conn-badge" id="connBadge">
+        <span class="badge-dot" id="badgeDot"></span>
+        <span id="badgeText">Disconnected</span>
+      </div>
+      <div class="last-sync" id="lastSync">—</div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ── EMERGENCY STOP (always visible) ── -->
+    <button class="btn-emergency" id="emergencyBtn" onclick="emergencyStop()">
+      <span class="emergency-icon">⬛</span> EMERGENCY STOP
+    </button>
+
+    <!-- ── STATUS BAR ── -->
+    <div class="status-bar" id="statusBar">
+      <div class="status-dot-wrap">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-label" id="statusLabel">Stopped</span>
+      </div>
+      <div class="status-meta" id="statusMeta">Motor not running</div>
+    </div>
+
+    <!-- ── TOP STATS ROW ── -->
+    <div class="stats-grid">
+
+      <!-- RPM -->
+      <div class="stat-card" id="rpmCard">
+        <div class="stat-header">
+          <span class="stat-label">Live RPM</span>
+          <span class="stat-badge" id="rpmBadge">IDLE</span>
+        </div>
+        <div class="stat-value" id="rpmVal">0</div>
+        <div class="stat-unit">rev / min</div>
+        <div class="bar-track"><div class="bar bar-blue" id="rpmBar"></div></div>
+        <div class="stat-foot">Max 10,000 RPM</div>
+      </div>
+
+      <!-- Voltage -->
+      <div class="stat-card" id="voltCard">
+        <div class="stat-header">
+          <span class="stat-label">Battery Voltage</span>
+          <span class="stat-badge" id="voltBadge">OK</span>
+        </div>
+        <div class="stat-value" id="voltVal">0.0</div>
+        <div class="stat-unit">volts</div>
+        <div class="bar-track"><div class="bar bar-green" id="voltBar"></div></div>
+        <div class="stat-foot">Range: 0 – 15V</div>
+      </div>
+
+      <!-- Current -->
+      <div class="stat-card" id="currCard">
+        <div class="stat-header">
+          <span class="stat-label">Phase Current</span>
+          <span class="stat-badge" id="currBadge">OK</span>
+        </div>
+        <div class="stat-value" id="currVal">0.00</div>
+        <div class="stat-unit">amperes</div>
+        <div class="bar-track"><div class="bar bar-orange" id="currBar"></div></div>
+        <div class="stat-foot">Max 20A rated</div>
+      </div>
+
+      <!-- Peak Current -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Peak Current</span>
+          <button class="reset-btn" onclick="resetPeak()">↺ Reset</button>
+        </div>
+        <div class="stat-value" id="peakVal">0.00</div>
+        <div class="stat-unit">session max (A)</div>
+        <div class="bar-track"><div class="bar bar-red" id="peakBar"></div></div>
+        <div class="stat-foot">Resets on button</div>
+      </div>
+
+    </div>
+
+    <!-- ── TEMPERATURE ROW ── -->
+    <div class="temp-row">
+
+      <div class="temp-card" id="escTempCard">
+        <div class="temp-left">
+          <div class="stat-label">ESC Temperature</div>
+          <div class="temp-value"><span id="escTempVal">--</span><span class="temp-unit">°C</span></div>
+          <div class="temp-health" id="escTempHealth">—</div>
+        </div>
+        <div class="temp-gauge-wrap">
+          <svg class="temp-gauge" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#f0f0ea" stroke-width="7"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#1a5fb4" stroke-width="7"
+              stroke-dasharray="0 201" stroke-linecap="round"
+              transform="rotate(-90 40 40)" id="escTempArc" class="temp-arc" style="transition:stroke-dasharray 0.6s,stroke 0.4s"/>
+            <text x="40" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a18" id="escTempGaugeTxt">--</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="temp-card" id="motorTempCard">
+        <div class="temp-left">
+          <div class="stat-label">Motor Temperature</div>
+          <div class="temp-value"><span id="motorTempVal">--</span><span class="temp-unit">°C</span></div>
+          <div class="temp-health" id="motorTempHealth">—</div>
+        </div>
+        <div class="temp-gauge-wrap">
+          <svg class="temp-gauge" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#f0f0ea" stroke-width="7"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#2d7a4f" stroke-width="7"
+              stroke-dasharray="0 201" stroke-linecap="round"
+              transform="rotate(-90 40 40)" id="motorTempArc" class="temp-arc" style="transition:stroke-dasharray 0.6s,stroke 0.4s"/>
+            <text x="40" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a18" id="motorTempGaugeTxt">--</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ESC Health Summary -->
+      <div class="health-card" id="healthCard">
+        <div class="stat-label" style="margin-bottom:10px">ESC Health</div>
+        <div class="health-row" id="hVolt">
+          <span class="health-icon">⚡</span>
+          <span class="health-name">Voltage</span>
+          <span class="health-status">—</span>
+        </div>
+        <div class="health-row" id="hCurr">
+          <span class="health-icon">〰</span>
+          <span class="health-name">Current</span>
+          <span class="health-status">—</span>
+        </div>
+        <div class="health-row" id="hTemp">
+          <span class="health-icon">🌡</span>
+          <span class="health-name">ESC Temp</span>
+          <span class="health-status">—</span>
+        </div>
+        <div class="health-row" id="hConn">
+          <span class="health-icon">📶</span>
+          <span class="health-name">Connection</span>
+          <span class="health-status">—</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── RPM HISTORY CHART ── -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="stat-label">RPM History</span>
+        <div class="chart-legend">
+          <span class="legend-dot blue"></span><span>RPM</span>
+        </div>
+        <button class="reset-btn" onclick="clearChart()">↺ Clear</button>
+      </div>
+      <canvas id="rpmChart" height="90"></canvas>
+      <div class="chart-foot">
+        <span id="chartMin">Min: 0</span>
+        <span id="chartAvg">Avg: 0</span>
+        <span id="chartMax">Max: 0</span>
+      </div>
+    </div>
+
+    <!-- ── CONTROL PANEL ── -->
+    <div class="control-grid">
+
+      <!-- Throttle -->
+      <div class="control-card">
+        <div class="stat-label" style="margin-bottom:14px">Throttle Control</div>
+        <div class="throttle-row">
+          <div class="throttle-big"><span id="sliderPct">0</span><span class="pct-sym">%</span></div>
+          <div class="throttle-meta">
+            <div class="pwm-label">PWM Signal</div>
+            <div class="pwm-val" id="pwmVal">1000 µs</div>
+          </div>
+        </div>
+        <input type="range" id="throttleSlider" min="0" max="100" value="0"
+          oninput="onSlider(this.value)" />
+        <div class="range-ticks">
+          <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+        </div>
+      </div>
+
+      <!-- Motor Buttons -->
+      <div class="control-card">
+        <div class="stat-label" style="margin-bottom:14px">Motor Control</div>
+        <div class="btn-row">
+          <button class="btn btn-start" onclick="motorStart()">▶ Start</button>
+          <button class="btn btn-stop" onclick="motorStop()">⏹ Stop</button>
+        </div>
+        <button class="btn btn-auto" onclick="autoRamp()">↺ Auto Ramp &nbsp; 0% → 100% → 0%</button>
+        <div class="warn-box" id="warnBox" style="display:none"></div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Firebase SDK -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
